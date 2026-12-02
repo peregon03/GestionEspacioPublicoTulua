@@ -37,11 +37,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.graphics.Color
 import co.gov.tulua.espaciopublico.core.designsystem.TuluaTheme
 import co.gov.tulua.espaciopublico.core.designsystem.components.ErrorState
 import co.gov.tulua.espaciopublico.core.designsystem.components.FilterChipRow
 import co.gov.tulua.espaciopublico.core.designsystem.components.SkeletonBox
 import co.gov.tulua.espaciopublico.core.designsystem.components.TuluaTopBar
+import co.gov.tulua.espaciopublico.ui.reports.charts.BarChart
+import co.gov.tulua.espaciopublico.ui.reports.charts.BarEntry
+import co.gov.tulua.espaciopublico.ui.reports.charts.DonutChart
+import co.gov.tulua.espaciopublico.ui.reports.charts.DonutSlice
+import co.gov.tulua.espaciopublico.ui.reports.charts.LineChart
+import co.gov.tulua.espaciopublico.ui.reports.charts.LineSeries
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +88,22 @@ fun ReportsScreen(
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }
                                     context.startActivity(Intent.createChooser(intent, "Compartir reporte"))
+                                }
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Exportar PDF", style = MaterialTheme.typography.bodyMedium) },
+                            onClick = {
+                                menuExpanded = false
+                                val rows = viewModel.getExportRows()
+                                if (rows.isNotEmpty()) {
+                                    val uri = PdfExportHelper.exportReportToPdf(context, rows, filters)
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/pdf"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Compartir reporte PDF"))
                                 }
                             },
                         )
@@ -161,29 +184,66 @@ fun ReportsScreen(
                     item { ErrorState(message = state.message, onRetry = {}) }
                 }
                 is ReportsUiState.Success -> {
-                    // Placeholder gráficos — Juan Manuel los reemplazará
+                    val rows = state.rows
+                    val barColors = listOf(
+                        Color(0xFF2E7D32), Color(0xFF1565C0), Color(0xFFE65100),
+                        Color(0xFF6A1B9A), Color(0xFFC62828),
+                    )
+
+                    // Barras: modulos por sector
                     item {
-                        ReportChartPlaceholder(
+                        BarChart(
                             title = "Modulos por sector",
-                            subtitle = "Grafico de barras",
+                            entries = rows.mapIndexed { i, r ->
+                                BarEntry(r.sector.takeLast(1), r.totalModulos.toFloat(), barColors[i % barColors.size])
+                            },
                         )
                     }
+
+                    // Lineas: formales vs informales
                     item {
-                        ReportChartPlaceholder(
-                            title = "Formales vs Informales en el tiempo",
-                            subtitle = "Grafico de lineas",
+                        LineChart(
+                            title = "Formales vs Informales",
+                            series = listOf(
+                                LineSeries(
+                                    "Formales",
+                                    rows.map { it.formales.toFloat() },
+                                    Color(0xFF2E7D32),
+                                ),
+                                LineSeries(
+                                    "Informales",
+                                    rows.map { it.informales.toFloat() },
+                                    Color(0xFFE65100),
+                                ),
+                            ),
+                            xLabels = rows.map { it.sector.takeLast(1) },
                         )
                     }
+
+                    // Dona: ocupacion promedio
                     item {
-                        ReportChartPlaceholder(
+                        val avgOcc = if (rows.isNotEmpty()) rows.map { it.ocupacion }.average().toFloat() else 0f
+                        DonutChart(
                             title = "Ocupacion de eventos",
-                            subtitle = "Grafico de dona",
+                            centerText = "%.0f%%".format(avgOcc * 100),
+                            slices = listOf(
+                                DonutSlice("Ocupado", avgOcc * 100, Color(0xFF2E7D32)),
+                                DonutSlice("Libre", (1 - avgOcc) * 100, Color(0xFFBDBDBD)),
+                            ),
                         )
                     }
+
+                    // Dona: solicitudes pendientes vs total
                     item {
-                        ReportChartPlaceholder(
+                        val totalSolic = rows.sumOf { it.solicitudesPendientes }
+                        val totalMod = rows.sumOf { it.totalModulos }
+                        DonutChart(
                             title = "Solicitudes por estado",
-                            subtitle = "Grafico de dona",
+                            centerText = totalSolic.toString(),
+                            slices = listOf(
+                                DonutSlice("Pendientes", totalSolic.toFloat(), Color(0xFFFFA000)),
+                                DonutSlice("Resueltas", (totalMod - totalSolic).coerceAtLeast(0).toFloat(), Color(0xFF2E7D32)),
+                            ),
                         )
                     }
 
