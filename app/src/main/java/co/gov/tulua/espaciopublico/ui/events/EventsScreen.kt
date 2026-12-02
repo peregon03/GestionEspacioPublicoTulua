@@ -1,8 +1,6 @@
 package co.gov.tulua.espaciopublico.ui.events
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +37,7 @@ import co.gov.tulua.espaciopublico.core.designsystem.components.StatusType
 import co.gov.tulua.espaciopublico.core.designsystem.components.TuluaTopBar
 import co.gov.tulua.espaciopublico.domain.model.Event
 import co.gov.tulua.espaciopublico.domain.model.EventStatus
+import co.gov.tulua.espaciopublico.ui.events.calendar.EventsCalendar
 import co.gov.tulua.espaciopublico.ui.events.components.EventDetailCard
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,6 +50,7 @@ fun EventsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
+    val calendarState by viewModel.calendarState.collectAsStateWithLifecycle()
 
     val scaffoldState = rememberBottomSheetScaffoldState(
         bottomSheetState = rememberStandardBottomSheetState(
@@ -75,28 +75,16 @@ fun EventsScreen(
         },
         modifier = modifier,
     ) { innerPadding ->
-        // Placeholder para el calendario (Juan Vargas lo implementara)
-        Box(
+        EventsCalendar(
+            state = calendarState,
+            onDayClick = { day -> viewModel.selectDay(day) },
+            onPreviousMonth = viewModel::previousMonth,
+            onNextMonth = viewModel::nextMonth,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "Calendario",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Proximamente",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+                .padding(8.dp),
+        )
     }
 }
 
