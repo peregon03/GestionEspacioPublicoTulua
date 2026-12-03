@@ -40,6 +40,9 @@ class EventsViewModel @Inject constructor(
 
     private val dateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
+    /** Todos los eventos cargados (sin filtrar por día). */
+    private var allEvents: List<Event> = emptyList()
+
     init {
         selectedFilter
             .onEach { status -> fetchEvents(status) }
@@ -52,7 +55,11 @@ class EventsViewModel @Inject constructor(
     }
 
     fun selectDay(day: LocalDate) {
-        _calendarState.value = _calendarState.value.copy(selectedDay = day)
+        val current = _calendarState.value.selectedDay
+        // Tocar el mismo día deselecciona (toggle)
+        val newDay = if (current == day) null else day
+        _calendarState.value = _calendarState.value.copy(selectedDay = newDay)
+        applyDayFilter()
     }
 
     fun previousMonth() {
@@ -87,9 +94,28 @@ class EventsViewModel @Inject constructor(
             }
 
             val events = result.getOrThrow()
-            _uiState.value = EventsUiState.Success(events = events)
+            allEvents = events
+            applyDayFilter()
             buildCalendarDays(events)
         }
+    }
+
+    /** Filtra [allEvents] por el día seleccionado en el calendario. */
+    private fun applyDayFilter() {
+        if (allEvents.isEmpty() && _uiState.value is EventsUiState.Loading) return
+        val selectedDay = _calendarState.value.selectedDay
+        val filtered = if (selectedDay == null) {
+            allEvents
+        } else {
+            allEvents.filter { event ->
+                try {
+                    val start = LocalDate.parse(event.startDate.take(10), dateFormat)
+                    val end = LocalDate.parse(event.endDate.take(10), dateFormat)
+                    !selectedDay.isBefore(start) && !selectedDay.isAfter(end)
+                } catch (_: Exception) { false }
+            }
+        }
+        _uiState.value = EventsUiState.Success(events = filtered)
     }
 
     private fun buildCalendarDays(events: List<Event>) {

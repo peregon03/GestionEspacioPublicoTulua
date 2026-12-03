@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,7 +41,8 @@ import co.gov.tulua.espaciopublico.domain.model.EventStatus
 import co.gov.tulua.espaciopublico.ui.events.calendar.EventsCalendar
 import co.gov.tulua.espaciopublico.ui.events.components.EventDetailCard
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalMaterial3Api::class)
 @Composable
 fun EventsScreen(
     viewModel: EventsViewModel = hiltViewModel(),
@@ -58,12 +60,16 @@ fun EventsScreen(
         ),
     )
 
+    // Calendario ~50% arriba, lista ~50% abajo
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    val sheetPeekHeight = (screenHeight * 0.50).dp
+
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
         topBar = {
             TuluaTopBar(title = stringResource(R.string.screen_eventos))
         },
-        sheetPeekHeight = 320.dp,
+        sheetPeekHeight = sheetPeekHeight,
         sheetContent = {
             EventsSheetContent(
                 uiState = uiState,
