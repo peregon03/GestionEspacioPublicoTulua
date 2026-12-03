@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -24,28 +25,34 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import co.gov.tulua.espaciopublico.core.designsystem.TuluaTheme
+import co.gov.tulua.espaciopublico.core.designsystem.components.OfflineBanner
+import co.gov.tulua.espaciopublico.core.network.ConnectivityObserver
 import co.gov.tulua.espaciopublico.ui.navigation.AppDestination
 import co.gov.tulua.espaciopublico.ui.navigation.AppNavGraph
 import co.gov.tulua.espaciopublico.ui.navigation.BottomNavItem
 import co.gov.tulua.espaciopublico.ui.navigation.bottomNavItems
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var connectivityObserver: ConnectivityObserver
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             TuluaTheme {
-                TuluaApp()
+                TuluaApp(connectivityObserver = connectivityObserver)
             }
         }
     }
 }
 
 @Composable
-private fun TuluaApp() {
+private fun TuluaApp(connectivityObserver: ConnectivityObserver) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -81,11 +88,16 @@ private fun TuluaApp() {
             }
         },
     ) { innerPadding ->
-        AppNavGraph(
-            navController = navController,
-            startDestination = AppDestination.Splash,
-            modifier = Modifier.padding(innerPadding),
-        )
+        Column(modifier = Modifier.padding(innerPadding)) {
+            if (showBottomBar) {
+                OfflineBanner(connectivityObserver = connectivityObserver)
+            }
+            AppNavGraph(
+                navController = navController,
+                startDestination = AppDestination.Splash,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 

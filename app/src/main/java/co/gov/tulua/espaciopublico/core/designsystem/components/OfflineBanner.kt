@@ -59,7 +59,7 @@ fun OfflineBannerContent(
                 .background(MaterialTheme.colorScheme.errorContainer)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .semantics {
-                    contentDescription = "Sin conexion a internet"
+                    contentDescription = "Sin conexión a internet"
                 },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -71,7 +71,7 @@ fun OfflineBannerContent(
                 tint = MaterialTheme.colorScheme.onErrorContainer,
             )
             Text(
-                text = "Sin conexion - Mostrando datos locales",
+                text = "Sin conexión — Mostrando datos locales",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
