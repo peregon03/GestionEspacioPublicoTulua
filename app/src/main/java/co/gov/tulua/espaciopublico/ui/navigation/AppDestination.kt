@@ -43,10 +43,10 @@ sealed interface AppDestination {
     data class VendorDetail(val vendorId: String) : AppDestination
 
     @Serializable
-    data class EventDetail(val eventId: String) : AppDestination
+    data class EventDetail(val eventId: Long) : AppDestination
 
     @Serializable
-    data class RequestDetail(val requestId: String) : AppDestination
+    data class RequestDetail(val requestId: Long) : AppDestination
 
     @Serializable
     data class ModuleDetail(val moduleId: Long) : AppDestination
@@ -54,4 +54,11 @@ sealed interface AppDestination {
     // ─── Destinos del censo ───────────────────────────────────────────────────
     @Serializable
     data object NewCensus : AppDestination
+
+    // ─── Destinos de eventos ────────────────────────────────────────────────
+    @Serializable
+    data object CreateEvent : AppDestination
+
+    @Serializable
+    data class SpotAssignment(val eventId: Long) : AppDestination
 }
