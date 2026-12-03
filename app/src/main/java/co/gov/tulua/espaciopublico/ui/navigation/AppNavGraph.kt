@@ -25,8 +25,11 @@ import co.gov.tulua.espaciopublico.ui.census.exportModulesToCsv
 import co.gov.tulua.espaciopublico.ui.census.wizard.NewCensusWizardScreen
 import co.gov.tulua.espaciopublico.ui.dashboard.DashboardScreen
 import co.gov.tulua.espaciopublico.ui.events.EventsScreen
+import co.gov.tulua.espaciopublico.ui.events.assignment.SpotAssignmentScreen
+import co.gov.tulua.espaciopublico.ui.events.create.CreateEventScreen
 import co.gov.tulua.espaciopublico.ui.map.MapScreen
 import co.gov.tulua.espaciopublico.ui.requests.RequestsScreen
+import co.gov.tulua.espaciopublico.ui.requests.detail.RequestDetailScreen
 
 /**
  * Grafo de navegación raíz de la aplicación.
@@ -134,11 +137,22 @@ fun AppNavGraph(
         }
 
         composable<AppDestination.Events> {
-            EventsScreen()
+            EventsScreen(
+                onEventClick = { eventId ->
+                    navController.navigate(AppDestination.EventDetail(eventId))
+                },
+                onCreateEvent = {
+                    navController.navigate(AppDestination.CreateEvent)
+                },
+            )
         }
 
         composable<AppDestination.Requests> {
-            RequestsScreen()
+            RequestsScreen(
+                onRequestClick = { requestId ->
+                    navController.navigate(AppDestination.RequestDetail(requestId))
+                },
+            )
         }
 
         // ─── Destinos del censo ───────────────────────────────────────────────
@@ -162,6 +176,45 @@ fun AppNavGraph(
                         popUpTo(AppDestination.Census) { inclusive = true }
                     }
                 },
+            )
+        }
+
+        // ─── Destinos de eventos ─────────────────────────────────────────────
+        composable<AppDestination.EventDetail>(
+            enterTransition = { slideInHorizontally { it } + fadeIn() },
+            exitTransition = { slideOutHorizontally { it } + fadeOut() },
+        ) {
+            // EventDetail aún no tiene pantalla propia; redirige a asignación de puestos
+            SpotAssignmentScreen(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<AppDestination.CreateEvent>(
+            enterTransition = { slideInHorizontally { it } + fadeIn() },
+            exitTransition = { slideOutHorizontally { it } + fadeOut() },
+        ) {
+            CreateEventScreen(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<AppDestination.SpotAssignment>(
+            enterTransition = { slideInHorizontally { it } + fadeIn() },
+            exitTransition = { slideOutHorizontally { it } + fadeOut() },
+        ) {
+            SpotAssignmentScreen(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        // ─── Destinos de solicitudes ─────────────────────────────────────────
+        composable<AppDestination.RequestDetail>(
+            enterTransition = { slideInHorizontally { it } + fadeIn() },
+            exitTransition = { slideOutHorizontally { it } + fadeOut() },
+        ) {
+            RequestDetailScreen(
+                onNavigateBack = { navController.popBackStack() },
             )
         }
     }
