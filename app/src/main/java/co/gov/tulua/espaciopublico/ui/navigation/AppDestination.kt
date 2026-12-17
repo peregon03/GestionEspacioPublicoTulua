@@ -55,6 +55,10 @@ sealed interface AppDestination {
     @Serializable
     data object NewCensus : AppDestination
 
+    // ─── Destinos de autenticación extra ────────────────────────────────────
+    @Serializable
+    data object Register : AppDestination
+
     // ─── Destinos de eventos ────────────────────────────────────────────────
     @Serializable
     data object CreateEvent : AppDestination

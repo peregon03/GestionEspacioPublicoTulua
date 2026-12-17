@@ -62,6 +62,7 @@ private fun TuluaApp(connectivityObserver: ConnectivityObserver) {
         AppDestination.Splash::class,
         AppDestination.Login::class,
         AppDestination.RecoverPassword::class,
+        AppDestination.Register::class,
     )
 
     val showBottomBar = hideBottomBarDestinations.none { route ->

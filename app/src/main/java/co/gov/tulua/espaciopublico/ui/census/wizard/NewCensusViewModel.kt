@@ -62,6 +62,9 @@ class NewCensusViewModel @Inject constructor(
     private val _submitState = MutableStateFlow<NewCensusSubmitState>(NewCensusSubmitState.Idle)
     val submitState: StateFlow<NewCensusSubmitState> = _submitState.asStateFlow()
 
+    // ── Visibilidad de errores de validación inline ────────────────────────
+    val showValidationErrors = MutableStateFlow(false)
+
     // ── Validación por paso ────────────────────────────────────────────────
 
     fun isStepValid(step: Int): Boolean = when (step) {
@@ -73,8 +76,41 @@ class NewCensusViewModel @Inject constructor(
         else -> false
     }
 
+    /**
+     * Retorna un mensaje de error de resumen para el paso indicado,
+     * o null si el paso es válido.
+     */
+    fun stepErrorMessage(step: Int): String? = when (step) {
+        0 -> if (!isStepValid(0)) "Complete los campos obligatorios: nombre y cedula" else null
+        1 -> when {
+            moduloNombre.value.isBlank() || moduloCategoria.value.isBlank() ->
+                "Complete los campos obligatorios"
+            moduloArea.value.isNotBlank() && moduloArea.value.toDoubleOrNull() == null ->
+                "El area debe ser un numero valido (ej: 4.5)"
+            moduloArea.value.isBlank() ->
+                "Complete los campos obligatorios"
+            else -> null
+        }
+        2 -> if (!isStepValid(2)) "Ingrese la direccion del modulo" else null
+        else -> null
+    }
+
+    /**
+     * Intenta avanzar al siguiente paso. Si el paso actual no es válido,
+     * activa los mensajes de error inline y permanece en el mismo paso.
+     */
+    fun attemptNextStep() {
+        if (isStepValid(_currentStep.value)) {
+            showValidationErrors.value = false
+            _currentStep.value++
+        } else {
+            showValidationErrors.value = true
+        }
+    }
+
     fun nextStep() {
         if (_currentStep.value < WIZARD_TOTAL_STEPS - 1) {
+            showValidationErrors.value = false
             _currentStep.value++
         }
     }

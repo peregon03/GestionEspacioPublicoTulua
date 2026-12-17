@@ -16,6 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import co.gov.tulua.espaciopublico.ui.auth.LoginScreen
 import co.gov.tulua.espaciopublico.ui.auth.RecoverPasswordScreen
+import co.gov.tulua.espaciopublico.ui.auth.RegisterScreen
 import co.gov.tulua.espaciopublico.ui.auth.SplashScreen
 import co.gov.tulua.espaciopublico.ui.census.CensusScreen
 import co.gov.tulua.espaciopublico.ui.census.CensusUiState
@@ -81,6 +82,23 @@ fun AppNavGraph(
                 onNavigateToRecoverPassword = {
                     navController.navigate(AppDestination.RecoverPassword)
                 },
+                onNavigateToRegister = {
+                    navController.navigate(AppDestination.Register)
+                },
+            )
+        }
+
+        composable<AppDestination.Register>(
+            enterTransition = { slideInHorizontally { it } + fadeIn() },
+            exitTransition = { slideOutHorizontally { it } + fadeOut() },
+        ) {
+            RegisterScreen(
+                onRegisterSuccess = {
+                    navController.navigate(AppDestination.Dashboard) {
+                        popUpTo(AppDestination.Login) { inclusive = true }
+                    }
+                },
+                onNavigateToLogin = { navController.popBackStack() },
             )
         }
 
@@ -95,7 +113,13 @@ fun AppNavGraph(
 
         // ─── Destinos principales del menú inferior ────────────────────────────
         composable<AppDestination.Dashboard> {
-            DashboardScreen()
+            DashboardScreen(
+                onLogout = {
+                    navController.navigate(AppDestination.Login) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+            )
         }
 
         composable<AppDestination.Map> {

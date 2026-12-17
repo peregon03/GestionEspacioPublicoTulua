@@ -49,6 +49,9 @@ import co.gov.tulua.espaciopublico.core.designsystem.Green900
 import co.gov.tulua.espaciopublico.core.designsystem.TuluaTheme
 import co.gov.tulua.espaciopublico.core.designsystem.components.ErrorState
 import co.gov.tulua.espaciopublico.core.designsystem.components.SectionHeader
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.collectLatest
 import co.gov.tulua.espaciopublico.core.designsystem.components.SkeletonBox
 import co.gov.tulua.espaciopublico.core.designsystem.components.StatCard
 import co.gov.tulua.espaciopublico.core.designsystem.components.TuluaTopBar
@@ -65,13 +68,28 @@ import kotlin.math.roundToInt
 fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
     onNavigateToRequests: () -> Unit = {},
+    onLogout: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing = uiState is DashboardUiState.Loading
 
+    LaunchedEffect(Unit) {
+        viewModel.logoutEvent.collectLatest { onLogout() }
+    }
+
     Scaffold(
         topBar = {
-            TuluaTopBar(title = stringResource(R.string.screen_dashboard))
+            TuluaTopBar(
+                title = stringResource(R.string.screen_dashboard),
+                actions = {
+                    IconButton(onClick = { viewModel.logout() }) {
+                        Icon(
+                            imageVector = Icons.Filled.Logout,
+                            contentDescription = "Cerrar sesion",
+                        )
+                    }
+                },
+            )
         },
     ) { innerPadding ->
         PullToRefreshBox(

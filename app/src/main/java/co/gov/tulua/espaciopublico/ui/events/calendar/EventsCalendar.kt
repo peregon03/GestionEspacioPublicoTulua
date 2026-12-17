@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -102,37 +101,38 @@ fun EventsCalendar(
 
         Spacer(Modifier.height(4.dp))
 
-        // Grilla de dias
+        // Grilla de dias — las filas se reparten el alto disponible
         val totalCells = startOffset + daysInMonth
         val rows = (totalCells + 6) / 7
 
-        for (row in 0 until rows) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                for (col in 0 until 7) {
-                    val cellIndex = row * 7 + col
-                    val dayNumber = cellIndex - startOffset + 1
+        Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            for (row in 0 until rows) {
+                Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    for (col in 0 until 7) {
+                        val cellIndex = row * 7 + col
+                        val dayNumber = cellIndex - startOffset + 1
 
-                    if (dayNumber in 1..daysInMonth) {
-                        val date = month.atDay(dayNumber)
-                        val isToday = date == today
-                        val isSelected = date == state.selectedDay
-                        val events = state.eventDays[date] ?: emptyList()
+                        if (dayNumber in 1..daysInMonth) {
+                            val date = month.atDay(dayNumber)
+                            val isToday = date == today
+                            val isSelected = date == state.selectedDay
+                            val events = state.eventDays[date] ?: emptyList()
 
-                        DayCell(
-                            day = dayNumber,
-                            isToday = isToday,
-                            isSelected = isSelected,
-                            eventCount = events.size,
-                            onClick = { onDayClick(date) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .semantics {
-                                    contentDescription = "Dia $dayNumber, ${events.size} eventos"
-                                },
-                        )
-                    } else {
-                        Box(modifier = Modifier.weight(1f).aspectRatio(1f))
+                            DayCell(
+                                day = dayNumber,
+                                isToday = isToday,
+                                isSelected = isSelected,
+                                eventCount = events.size,
+                                onClick = { onDayClick(date) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .semantics {
+                                        contentDescription = "Dia $dayNumber, ${events.size} eventos"
+                                    },
+                            )
+                        } else {
+                            Box(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
