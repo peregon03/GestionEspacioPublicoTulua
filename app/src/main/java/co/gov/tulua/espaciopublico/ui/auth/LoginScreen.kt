@@ -62,6 +62,7 @@ import co.gov.tulua.espaciopublico.domain.model.UserRole
 fun LoginScreen(
     onLoginSuccess: () -> Unit = {},
     onNavigateToRecoverPassword: () -> Unit = {},
+    onNavigateToRegister: () -> Unit = {},
     viewModel: LoginViewModel = hiltViewModel(),
     modifier: Modifier = Modifier,
 ) {
@@ -254,6 +255,12 @@ fun LoginScreen(
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     )
                 }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            TextButton(onClick = onNavigateToRegister) {
+                Text("Crear cuenta")
             }
         }
     }

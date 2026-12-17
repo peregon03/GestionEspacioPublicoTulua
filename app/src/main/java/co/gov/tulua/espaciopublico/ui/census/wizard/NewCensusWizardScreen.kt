@@ -82,6 +82,7 @@ fun NewCensusWizardScreen(
 ) {
     val currentStep by viewModel.currentStep.collectAsStateWithLifecycle()
     val submitState by viewModel.submitState.collectAsStateWithLifecycle()
+    val showValidationErrors by viewModel.showValidationErrors.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { WIZARD_TOTAL_STEPS })
     val scope = rememberCoroutineScope()
 
@@ -136,15 +137,28 @@ fun NewCensusWizardScreen(
                 }
             }
 
+            // Mensaje de error resumen del paso actual
+            val stepError = if (showValidationErrors) viewModel.stepErrorMessage(currentStep) else null
+            if (stepError != null) {
+                Text(
+                    text = stepError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+
             // Botonera de navegación
             WizardNavigationBar(
                 currentStep = currentStep,
                 totalSteps = WIZARD_TOTAL_STEPS,
-                isStepValid = viewModel.isStepValid(currentStep),
+                isStepValid = true,
                 isSubmitting = submitState is NewCensusSubmitState.Submitting,
                 onNext = {
                     if (currentStep < WIZARD_TOTAL_STEPS - 1) {
-                        viewModel.nextStep()
+                        viewModel.attemptNextStep()
                     } else {
                         viewModel.submit()
                     }
@@ -316,6 +330,7 @@ private fun PasoTitular(
     val telefono by viewModel.titularTelefono.collectAsStateWithLifecycle()
     val email by viewModel.titularEmail.collectAsStateWithLifecycle()
     val asociacion by viewModel.titularAsociacion.collectAsStateWithLifecycle()
+    val mostrarErrores by viewModel.showValidationErrors.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -331,6 +346,7 @@ private fun PasoTitular(
             value = nombre,
             onValueChange = { viewModel.titularNombre.value = it },
             requerido = true,
+            error = if (mostrarErrores && nombre.isBlank()) "El nombre completo es obligatorio" else null,
         )
         CampoTexto(
             label = stringResource(R.string.census_field_idnumber),
@@ -338,6 +354,7 @@ private fun PasoTitular(
             onValueChange = { viewModel.titularCedula.value = it },
             requerido = true,
             keyboardType = KeyboardType.Number,
+            error = if (mostrarErrores && cedula.isBlank()) "La cedula es obligatoria" else null,
         )
         CampoTexto(
             label = stringResource(R.string.census_field_phone),
@@ -374,8 +391,17 @@ private fun PasoModulo(
     val area by viewModel.moduloArea.collectAsStateWithLifecycle()
     val ancho by viewModel.moduloAncho.collectAsStateWithLifecycle()
     val largo by viewModel.moduloLargo.collectAsStateWithLifecycle()
+    val mostrarErrores by viewModel.showValidationErrors.collectAsStateWithLifecycle()
 
     var tipoExpanded by remember { mutableStateOf(false) }
+
+    // Calcula el error del campo area: en blanco o valor no numérico
+    val errorArea = when {
+        mostrarErrores && area.isBlank() -> "El area es obligatoria"
+        mostrarErrores && area.isNotBlank() && area.toDoubleOrNull() == null ->
+            "Ingrese un valor numerico valido (ej: 4.5)"
+        else -> null
+    }
 
     Column(
         modifier = modifier
@@ -391,6 +417,7 @@ private fun PasoModulo(
             value = nombre,
             onValueChange = { viewModel.moduloNombre.value = it },
             requerido = true,
+            error = if (mostrarErrores && nombre.isBlank()) "El nombre del modulo es obligatorio" else null,
         )
         CampoTexto(
             label = stringResource(R.string.census_field_code),
@@ -435,6 +462,7 @@ private fun PasoModulo(
             value = categoria,
             onValueChange = { viewModel.moduloCategoria.value = it },
             requerido = true,
+            error = if (mostrarErrores && categoria.isBlank()) "La categoria es obligatoria" else null,
         )
         CampoTexto(
             label = stringResource(R.string.census_field_area),
@@ -442,6 +470,7 @@ private fun PasoModulo(
             onValueChange = { viewModel.moduloArea.value = it },
             requerido = true,
             keyboardType = KeyboardType.Decimal,
+            error = errorArea,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CampoTexto(
@@ -473,6 +502,7 @@ private fun PasoUbicacion(
     val direccion by viewModel.ubicacionDireccion.collectAsStateWithLifecycle()
     val latitud by viewModel.ubicacionLatitud.collectAsStateWithLifecycle()
     val longitud by viewModel.ubicacionLongitud.collectAsStateWithLifecycle()
+    val mostrarErrores by viewModel.showValidationErrors.collectAsStateWithLifecycle()
 
     val lat = latitud.toDoubleOrNull() ?: TuluaMapDefaults.Center.latitude
     val lng = longitud.toDoubleOrNull() ?: TuluaMapDefaults.Center.longitude
@@ -485,6 +515,21 @@ private fun PasoUbicacion(
             obtenerUbicacion(context) { lt, ln ->
                 viewModel.ubicacionLatitud.value = lt.toString()
                 viewModel.ubicacionLongitud.value = ln.toString()
+                // Geocoding inverso para auto-llenar la dirección
+                try {
+                    @Suppress("DEPRECATION")
+                    val geocoder = android.location.Geocoder(context, java.util.Locale("es", "CO"))
+                    val addresses = geocoder.getFromLocation(lt, ln, 1)
+                    if (!addresses.isNullOrEmpty()) {
+                        val addr = addresses[0]
+                        val line = addr.getAddressLine(0)
+                        if (!line.isNullOrBlank()) {
+                            viewModel.ubicacionDireccion.value = line
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Si falla el geocoding, el usuario escribe la dirección manualmente
+                }
             }
         }
     }
@@ -527,6 +572,7 @@ private fun PasoUbicacion(
             value = direccion,
             onValueChange = { viewModel.ubicacionDireccion.value = it },
             requerido = true,
+            error = if (mostrarErrores && direccion.isBlank()) "La direccion es obligatoria" else null,
         )
 
         // Mini mapa
@@ -737,6 +783,7 @@ private fun CampoTexto(
     modifier: Modifier = Modifier,
     requerido: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
+    error: String? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -745,6 +792,10 @@ private fun CampoTexto(
             Text(text = if (requerido) "$label *" else label)
         },
         singleLine = true,
+        isError = error != null,
+        supportingText = if (error != null) {
+            { Text(text = error, color = MaterialTheme.colorScheme.error) }
+        } else null,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,

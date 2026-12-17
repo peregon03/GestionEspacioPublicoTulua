@@ -39,6 +39,21 @@ class MockAuthRepository @Inject constructor() : AuthRepository {
         )
     }
 
+    override suspend fun register(
+        name: String,
+        email: String,
+        password: String,
+        role: UserRole,
+    ): Result<AuthResponse> {
+        delay(800)
+        val user = User(id = 99L, name = name, email = email, role = role)
+        val token = "mock_jwt_${System.currentTimeMillis()}"
+        val refreshToken = "mock_refresh_${System.currentTimeMillis()}"
+        currentUser = user
+        currentToken = token
+        return Result.success(AuthResponse(user = user, token = token, refreshToken = refreshToken))
+    }
+
     override suspend fun refreshToken(refreshToken: String): Result<AuthResponse> {
         delay(300)
         val user = currentUser

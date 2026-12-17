@@ -91,7 +91,7 @@ class LoginViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     _uiState.value = LoginUiState.Error(
-                        error.message ?: "Error al iniciar sesión"
+                        error.message ?: "No se pudo iniciar sesion. Intente de nuevo"
                     )
                 }
         }

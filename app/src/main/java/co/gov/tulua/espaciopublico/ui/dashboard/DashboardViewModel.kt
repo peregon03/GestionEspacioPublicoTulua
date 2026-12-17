@@ -4,12 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.gov.tulua.espaciopublico.domain.model.DashboardMetrics
 import co.gov.tulua.espaciopublico.domain.model.Sector
+import co.gov.tulua.espaciopublico.domain.repository.AuthRepository
 import co.gov.tulua.espaciopublico.domain.repository.DashboardRepository
 import co.gov.tulua.espaciopublico.domain.repository.SectorRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,10 +31,21 @@ sealed interface DashboardUiState {
 class DashboardViewModel @Inject constructor(
     private val dashboardRepository: DashboardRepository,
     private val sectorRepository: SectorRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DashboardUiState>(DashboardUiState.Loading)
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+
+    private val _logoutEvent = MutableSharedFlow<Unit>()
+    val logoutEvent: SharedFlow<Unit> = _logoutEvent.asSharedFlow()
+
+    fun logout() {
+        viewModelScope.launch {
+            authRepository.logout()
+            _logoutEvent.emit(Unit)
+        }
+    }
 
     init {
         load()

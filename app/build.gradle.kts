@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
 // Load local.properties
@@ -138,12 +139,18 @@ dependencies {
 
     // CameraX
     implementation(libs.bundles.camerax)
+    implementation(libs.guava.android)
 
     // Mapas (osmdroid) + ubicacion
     implementation(libs.bundles.maps)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
+
+    // Firebase
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.bundles.firebase)
 
     // Testing
     testImplementation(libs.junit)
